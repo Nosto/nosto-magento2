@@ -40,15 +40,19 @@
         "php": ">=8.2",
         "magento/framework": ">=101.0.6|~104.0",
         "ext-json": "*",
-        "nosto/php-sdk": "8.0.0",
+        "nosto/php-sdk": "dev-ADS-5731_add_PKCE_support",
         "laminas/laminas-uri": "*"
     },
-    "repositories": [
-        {
+    "repositories": {
+        "nosto-sdk": {
+            "type": "vcs",
+            "url": "https://github.com/Nosto/nosto-php-sdk.git"
+        },
+        "0": {
             "type": "composer",
             "url": "https://repo.magento.com/"
         }
-    ],
+    },
     "autoload": {
         "psr-4": {
             "Nosto\\Tagging\\": ""

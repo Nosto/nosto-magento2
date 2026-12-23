@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "281cf158b32146e41238d58d77f20a05",
+    "content-hash": "d09a26315befaf86de21dcb48b35afe5",
     "packages": [
         {
             "name": "brick/math",
@@ -2912,16 +2912,16 @@
         },
         {
             "name": "nosto/php-sdk",
-            "version": "8.0.0",
+            "version": "dev-ADS-5731_add_PKCE_support",
             "source": {
                 "type": "git",
-                "url": "https://github.com/Nosto/nosto-php-sdk.git",
-                "reference": "d3e385b042a0bb804ad3f2b77628b92caaa96a0b"
+                "url": "git@github.com:Nosto/nosto-php-sdk.git",
+                "reference": "20bc1784137323ceee0a22de6fab4056e5cf787a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Nosto/nosto-php-sdk/zipball/d3e385b042a0bb804ad3f2b77628b92caaa96a0b",
-                "reference": "d3e385b042a0bb804ad3f2b77628b92caaa96a0b",
+                "url": "https://api.github.com/repos/Nosto/nosto-php-sdk/zipball/20bc1784137323ceee0a22de6fab4056e5cf787a",
+                "reference": "20bc1784137323ceee0a22de6fab4056e5cf787a",
                 "shasum": ""
             },
             "require": {
@@ -2942,23 +2942,28 @@
             },
             "type": "library",
             "autoload": {
-                "files": [
-                    "src/bootstrap.php"
-                ],
                 "psr-4": {
                     "Nosto\\": "src"
-                }
+                },
+                "files": [
+                    "src/bootstrap.php"
+                ]
             },
-            "notification-url": "https://packagist.org/downloads/",
+            "autoload-dev": {
+                "classmap": [
+                    "tests/"
+                ]
+            },
+            "scripts": {
+                "ci:inspect": [
+                    "./inspect.sh"
+                ]
+            },
             "license": [
                 "BSD-3-Clause"
             ],
             "description": "PHP SDK for developing Nosto modules for e-commerce platforms",
-            "support": {
-                "issues": "https://github.com/Nosto/nosto-php-sdk/issues",
-                "source": "https://github.com/Nosto/nosto-php-sdk/tree/8.0.0"
-            },
-            "time": "2026-07-30T08:05:36+00:00"
+            "time": "2026-12-23T13:54:44+00:00"
         },
         {
             "name": "paragonie/constant_time_encoding",
@@ -13398,6 +13403,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
+        "nosto/php-sdk": 20,
         "phpcompatibility/php-compatibility": 15
     },
     "prefer-stable": false,
