@@ -40,6 +40,7 @@ use Magento\Backend\App\Action\Context;
 use Magento\Framework\Controller\ResultFactory;
 use Magento\Framework\Controller\Result\Redirect;
 use Nosto\Helper\OAuthHelper;
+use Nosto\Tagging\Model\Oauth\PkceTransactionStorage;
 use Nosto\Tagging\Helper\Scope as NostoHelperScope;
 use Nosto\Tagging\Model\Meta\Oauth\Builder as NostoOauthBuilder;
 
@@ -48,6 +49,7 @@ class Connect extends Base
     public const ADMIN_RESOURCE = 'Nosto_Tagging::system_nosto_account';
     private NostoOauthBuilder $oauthMetaBuilder;
     private NostoHelperScope $nostoHelperScope;
+    private PkceTransactionStorage $pkceTransactionStorage;
 
     /**
      * @param Context $context
@@ -57,12 +59,14 @@ class Connect extends Base
     public function __construct(
         Context $context,
         NostoOauthBuilder $oauthMetaBuilder,
-        NostoHelperScope $nostoHelperScope
+        NostoHelperScope $nostoHelperScope,
+        PkceTransactionStorage $pkceTransactionStorage
     ) {
         parent::__construct($context);
 
         $this->oauthMetaBuilder = $oauthMetaBuilder;
         $this->nostoHelperScope = $nostoHelperScope;
+        $this->pkceTransactionStorage = $pkceTransactionStorage;
     }
 
     /**
@@ -78,8 +82,18 @@ class Connect extends Base
         $store = $this->nostoHelperScope->getStore($storeId);
 
         if ($store !== null) {
-            $metaData = $this->oauthMetaBuilder->build($store);
-            return $resultRedirect->setUrl(OAuthHelper::getAuthorizationUrl($metaData));
+            try {
+                $transaction = $this->pkceTransactionStorage->create($store);
+                $metaData = $this->oauthMetaBuilder->build(
+                    $store,
+                    null,
+                    $transaction->getCodeVerifier(),
+                    $transaction->getState()
+                );
+                return $resultRedirect->setUrl(OAuthHelper::getAuthorizationUrl($metaData));
+            } catch (\Exception $e) {
+                $this->messageManager->addErrorMessage(__('Unable to start Nosto account connection.'));
+            }
         }
 
         return $resultRedirect->setPath('*/*/index', ['store' => $storeId]);

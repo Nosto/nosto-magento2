@@ -37,6 +37,7 @@
 namespace Nosto\Tagging\Observer\Cart;
 
 use Exception;
+use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\Module\Manager as ModuleManager;
@@ -65,6 +66,7 @@ class Add implements ObserverInterface
     private NostoCartItemBuilder $nostoCartItemBuilder;
     private NostoCartBuilder $nostoCartBuilder;
     private CookieMetadataFactory $cookieMetadataFactory;
+    private RequestInterface $request;
     public const COOKIE_NAME = 'nosto.itemsAddedToCart';
 
     /**
@@ -79,6 +81,7 @@ class Add implements ObserverInterface
      * @param NostoCartItemBuilder $nostoCartItemBuilder
      * @param NostoCartBuilder $nostoCartBuilder
      * @param CookieMetadataFactory $cookieMetadataFactory
+     * @param RequestInterface $request
      */
     public function __construct(
         NostoHelperData $nostoHelperData,
@@ -89,7 +92,8 @@ class Add implements ObserverInterface
         CookieManagerInterface $cookieManager,
         NostoCartItemBuilder $nostoCartItemBuilder,
         NostoCartBuilder $nostoCartBuilder,
-        CookieMetadataFactory $cookieMetadataFactory
+        CookieMetadataFactory $cookieMetadataFactory,
+        RequestInterface $request
     ) {
         $this->nostoHelperData = $nostoHelperData;
         $this->nostoHelperAccount = $nostoHelperAccount;
@@ -100,6 +104,7 @@ class Add implements ObserverInterface
         $this->nostoCartItemBuilder = $nostoCartItemBuilder;
         $this->nostoCartBuilder = $nostoCartBuilder;
         $this->cookieMetadataFactory = $cookieMetadataFactory;
+        $this->request = $request;
     }
 
     /**
@@ -154,7 +159,7 @@ class Add implements ObserverInterface
                     $metadata = $this->cookieMetadataFactory
                         ->createPublicCookieMetadata()
                         ->setDuration(60)
-                        ->setSecure(false)
+                        ->setSecure($this->request->isSecure())
                         ->setHttpOnly(false)
                         ->setPath('/');
                     $this->cookieManager->setPublicCookie(

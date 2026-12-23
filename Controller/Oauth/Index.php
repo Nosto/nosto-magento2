@@ -53,6 +53,8 @@ use Nosto\Tagging\Helper\Scope as NostoHelperScope;
 use Nosto\Tagging\Helper\Url as NostoHelperUrl;
 use Nosto\Tagging\Logger\Logger as NostoLogger;
 use Nosto\Tagging\Model\Meta\Oauth\Builder as NostoOauthBuilder;
+use Nosto\Tagging\Model\Oauth\PkceTransaction;
+use Nosto\Tagging\Model\Oauth\PkceTransactionStorage;
 use Nosto\Types\Signup\AccountInterface;
 
 // @phan-suppress-next-next-line PhanDeprecatedClass - recommended to avoid code migration till 2.5.0
@@ -69,6 +71,8 @@ class Index extends Action
     private NostoHelperCache $nostoHelperCache;
     private StoreRepository $storeRepository;
     private RequestInterface $request;
+    private PkceTransactionStorage $pkceTransactionStorage;
+    private ?PkceTransaction $pkceTransaction = null;
 
     /**
      * Index constructor.
@@ -89,7 +93,8 @@ class Index extends Action
         NostoHelperAccount $nostoHelperAccount,
         NostoHelperCache $nostoHelperCache,
         NostoOauthBuilder $oauthMetaBuilder,
-        StoreRepository $storeRepository
+        StoreRepository $storeRepository,
+        PkceTransactionStorage $pkceTransactionStorage
     ) {
         parent::__construct($context);
 
@@ -100,6 +105,7 @@ class Index extends Action
         $this->nostoHelperScope = $nostoHelperScope;
         $this->nostoHelperCache = $nostoHelperCache;
         $this->storeRepository = $storeRepository;
+        $this->pkceTransactionStorage = $pkceTransactionStorage;
         $this->request = $context->getRequest();
     }
 
@@ -113,6 +119,16 @@ class Index extends Action
      */
     public function execute()
     {
+        try {
+            $state = $this->getRequest()->getParam('state');
+            $this->pkceTransaction = $this->pkceTransactionStorage->consume(
+                is_string($state) ? $state : null
+            );
+        } catch (Exception $e) {
+            $this->logger->exception($e);
+            $this->notFound();
+            return;
+        }
         $this->connect();
     }
 
@@ -124,8 +140,17 @@ class Index extends Action
      */
     public function getMeta()
     {
-        $account = $this->nostoHelperAccount->findAccount($this->nostoHelperScope->getStore());
-        return $this->oauthMetaBuilder->build($this->nostoHelperScope->getStore(), $account);
+        if ($this->pkceTransaction === null) {
+            throw new NostoException('Missing OAuth transaction');
+        }
+        $store = $this->nostoHelperScope->getStore($this->pkceTransaction->getStoreId());
+        $account = $this->nostoHelperAccount->findAccount($store);
+        return $this->oauthMetaBuilder->build(
+            $store,
+            $account,
+            $this->pkceTransaction->getCodeVerifier(),
+            $this->pkceTransaction->getState()
+        );
     }
 
     /**
