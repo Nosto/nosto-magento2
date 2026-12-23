@@ -42,6 +42,7 @@ use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Url;
 use Magento\Store\Model\Store;
 use Nosto\OAuth;
+use Nosto\PkceOAuth;
 use Nosto\Model\Signup\Account;
 use Nosto\Request\Api\Token;
 use Nosto\Tagging\Helper\Data as NostoHelperData;
@@ -81,9 +82,14 @@ class Builder
      * @param Account|null $account
      * @return OAuth
      */
-    public function build(Store $store, ?Account $account = null)
+    public function build(
+        Store $store,
+        ?Account $account = null,
+        ?string $codeVerifier = null,
+        ?string $state = null
+    )
     {
-        $metaData = new OAuth();
+        $metaData = $codeVerifier !== null && $state !== null ? new PkceOAuth() : new OAuth();
 
         try {
             $metaData->setScopes(Token::getApiTokenNames());
@@ -101,6 +107,10 @@ class Builder
             $metaData->setRedirectUrl($redirectUrl);
             $lang = substr($this->localeResolver->getLocale(), 0, 2);
             $metaData->setLanguageIsoCode($lang);
+            if ($metaData instanceof PkceOAuth) {
+                $metaData->setCodeVerifier($codeVerifier);
+                $metaData->setState($state);
+            }
             if ($account !== null) {
                 $metaData->setAccount($account);
             }
