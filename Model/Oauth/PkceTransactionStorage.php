@@ -7,6 +7,7 @@
 namespace Nosto\Tagging\Model\Oauth;
 
 use Magento\Framework\App\CacheInterface;
+use Magento\Framework\Lock\LockManagerInterface;
 use Magento\Framework\Serialize\SerializerInterface;
 use Magento\Store\Model\Store;
 use Nosto\NostoException;
@@ -21,11 +22,16 @@ class PkceTransactionStorage
 
     private CacheInterface $cache;
     private SerializerInterface $serializer;
+    private LockManagerInterface $lockManager;
 
-    public function __construct(CacheInterface $cache, SerializerInterface $serializer)
-    {
+    public function __construct(
+        CacheInterface $cache,
+        SerializerInterface $serializer,
+        LockManagerInterface $lockManager
+    ) {
         $this->cache = $cache;
         $this->serializer = $serializer;
+        $this->lockManager = $lockManager;
     }
 
     /**
@@ -69,13 +75,16 @@ class PkceTransactionStorage
         }
 
         $cacheKey = $this->getCacheKey($state);
-        $serializedTransaction = $this->cache->load($cacheKey);
-        $this->cache->remove($cacheKey);
-        if ($serializedTransaction === false) {
-            throw new NostoException('Invalid or expired OAuth state');
+        $lockName = $this->getLockName($state);
+        if (!$this->lockManager->lock($lockName, 0)) {
+            throw new NostoException('OAuth state is already being processed');
         }
 
         try {
+            $serializedTransaction = $this->cache->load($cacheKey);
+            if ($serializedTransaction === false || !$this->cache->remove($cacheKey)) {
+                throw new NostoException('Invalid or expired OAuth state');
+            }
             $transaction = $this->serializer->unserialize($serializedTransaction);
             if (!is_array($transaction)
                 || !isset($transaction['code_verifier'], $transaction['store_id'])
@@ -89,12 +98,19 @@ class PkceTransactionStorage
             throw $e;
         } catch (\Exception $e) {
             throw new NostoException('Invalid OAuth transaction', 0, $e);
+        } finally {
+            $this->lockManager->unlock($lockName);
         }
     }
 
     private function getCacheKey(string $state): string
     {
         return self::CACHE_KEY_PREFIX . hash('sha256', $state);
+    }
+
+    private function getLockName(string $state): string
+    {
+        return self::CACHE_KEY_PREFIX . 'lock_' . hash('sha256', $state);
     }
 
     private function randomValue(int $bytes): string
